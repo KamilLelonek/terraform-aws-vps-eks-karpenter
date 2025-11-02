@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-mixed
+  labels:
+    app: nginx-mixed
+spec:
+  replicas: 6
+  selector:
+    matchLabels:
+      app: nginx-mixed
+  template:
+    metadata:
+      labels:
+        app: nginx-mixed
+    spec:
+      # No nodeSelector - allows scheduling on both x86 and ARM64
+      tolerations:
+        - key: karpenter.sh/nodepool
+          operator: Exists
+      containers:
+        - name: nginx
+          image: nginx:1.25
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "200m"
+          env:
+            - name: NODE_ARCH
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-mixed-service
+spec:
+  selector:
+    app: nginx-mixed
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+  type: LoadBalancer

@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-x86
+  labels:
+    app: nginx-x86
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nginx-x86
+  template:
+    metadata:
+      labels:
+        app: nginx-x86
+    spec:
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        karpenter.sh/nodepool: x86-nodepool
+      tolerations:
+        - key: karpenter.sh/nodepool
+          operator: Exists
+      containers:
+        - name: nginx
+          image: nginx:1.25
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "200m"
+          env:
+            - name: NODE_ARCH
+              value: "x86_64"
+            - name: NODE_TYPE
+              value: "x86"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-x86-service
+spec:
+  selector:
+    app: nginx-x86
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+  type: LoadBalancer
